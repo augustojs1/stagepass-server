@@ -12,11 +12,14 @@ import { EventsModule } from './modules/events/events.module';
 import { AddressModule } from './modules/address/address.module';
 import { TicketsModule } from './modules/tickets/tickets.module';
 
+const isProduction = process.env.NODE_ENV === 'production';
+
 @Module({
   imports: [
     ConfigModule.forRoot({
-      envFilePath: `${process.cwd()}/src/infra/config/env/${process.env.NODE_ENV}.env`,
       isGlobal: true,
+      ignoreEnvFile: isProduction,
+      envFilePath: `${process.cwd()}/src/infra/config/env/${process.env.NODE_ENV ?? 'development'}.env`,
       load: [configuration],
     }),
     DrizzleModule,
