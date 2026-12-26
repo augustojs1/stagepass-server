@@ -11,6 +11,7 @@ import { CategoriesModule } from './modules/categories/categories.module';
 import { EventsModule } from './modules/events/events.module';
 import { AddressModule } from './modules/address/address.module';
 import { TicketsModule } from './modules/tickets/tickets.module';
+import { HealthCheckModule } from './infra/health-check/health-check.module';
 
 const isProduction = process.env.NODE_ENV === 'production';
 
@@ -29,6 +30,7 @@ const isProduction = process.env.NODE_ENV === 'production';
     EventsModule,
     AddressModule,
     TicketsModule,
+    HealthCheckModule,
   ],
   providers: [
     {
