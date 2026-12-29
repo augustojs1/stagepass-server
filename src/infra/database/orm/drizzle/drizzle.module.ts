@@ -27,6 +27,9 @@ if (!databaseUrl) {
       tag: DATABASE_TAG,
       postgres: {
         url: databaseUrl,
+        config: {
+          ssl: 'require',
+        },
       },
       config: {
         schema: { ...schema },
