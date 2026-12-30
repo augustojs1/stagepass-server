@@ -1,0 +1,48 @@
+version: 0.2
+env:
+  shell: bash
+phases:
+  pre_build:
+    commands:
+      - |
+        set -euo pipefail
+        echo "Authenticating with Amazon ECR..."
+        AWS_ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+        ECR_REGISTRY="${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_DEFAULT_REGION}.amazonaws.com"
+        REPOSITORY_URI="${ECR_REGISTRY}/${ECR_REPOSITORY}"
+        IMAGE_TAG="${CODEBUILD_RESOLVED_SOURCE_VERSION:0:12}"
+        aws ecr get-login-password \
+          --region "${AWS_DEFAULT_REGION}" \
+          | docker login \
+              --username AWS \
+              --password-stdin \
+              "${ECR_REGISTRY}"
+  build:
+    commands:
+      - |
+        set -euo pipefail
+        echo "Building Docker image..."
+        docker build \
+          --platform linux/amd64 \
+          --tag "${REPOSITORY_URI}:${IMAGE_TAG}" \
+          .
+  post_build:
+    commands:
+      - |
+        set -euo pipefail
+        echo "Publishing Docker image..."
+        docker push "${REPOSITORY_URI}:${IMAGE_TAG}"
+        IMAGE_DIGEST=$(aws ecr describe-images \
+          --repository-name "${ECR_REPOSITORY}" \
+          --image-ids "imageTag=${IMAGE_TAG}" \
+          --query 'imageDetails[0].imageDigest' \
+          --output text)
+        IMAGE_URI="${REPOSITORY_URI}@${IMAGE_DIGEST}"
+        printf '[{"name":"%s","imageUri":"%s"}]' \
+          "${ECS_CONTAINER_NAME}" \
+          "${IMAGE_URI}" \
+          > imagedefinitions.json
+        cat imagedefinitions.json
+artifacts:
+  files:
+    - imagedefinitions.json
